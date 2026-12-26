@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>소리길 · 실시간 발성 모니터</title>
+<meta name="description" content="소리길(SORIGIL) — 내 소리의 길을 보는 실시간 발성 모니터. 음정·데시벨·파형·스펙트럼, 움직이는 발성 기관 해부도, 흉성·믹스·두성·가성 트레이닝 도움말.">
+<meta name="theme-color" content="#060b17">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="소리길">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="소리길 SORIGIL">
+<meta property="og:title" content="소리길 SORIGIL — 내 소리의 길을 보는 발성 모니터">
+<meta property="og:description" content="음정·dB 실시간 측정, 움직이는 해부도, 흉성·믹스·두성·가성 트레이닝 도움말. 설치 없이 브라우저·휴대폰에서.">
+<meta property="og:image" content="https://racoroco.github.io/sorigil/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:url" content="https://racoroco.github.io/sorigil/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <svg viewBox="0 0 32 24" class="logo" aria-hidden="true"><g stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="3" y1="10" x2="3" y2="14"/><line x1="8" y1="6" x2="8" y2="18"/><line x1="13" y1="2" x2="13" y2="22"/><line x1="18" y1="7" x2="18" y2="17"/><line x1="23" y1="4" x2="23" y2="20"/><line x1="28" y1="9" x2="28" y2="15"/></g></svg>
+    <b>소리길</b><span class="ben">SORIGIL</span><span class="bsep"></span><span class="bsub">발성 모니터</span><span class="ver" id="verTag">v1.1</span>
+  </div>
+  <nav class="tabs" id="tabs">
+    <button data-tab="monitor" class="on">실시간 분석</button>
+    <button data-tab="train">트레이닝</button>
+    <button data-tab="calib">개인 보정</button>
+    <button data-tab="trivia">트리비아</button>
+    <button data-tab="settings">설정·도움말</button>
+  </nav>
+  <div class="hstat">
+    <button id="micBtn" class="mic off" title="마이크 연결/해제"><span class="dot"></span><span id="micLabel">MIC 연결</span></button>
+    <div class="hs"><span class="hi">♪</span><span id="hdrNote" class="hv">--</span></div>
+    <div class="hs"><span class="hi">◎</span><span id="hdrCents" class="hv">-- cent</span></div>
+    <div class="hs"><span class="hi">▮</span><span id="hdrDb" class="hv">-- dBFS</span><div class="lvl"><div id="hdrLvl"></div></div></div>
+    <div class="hs"><span class="hi">◷</span><span id="hdrTime" class="hv">00:00:00</span></div>
+    <button id="pauseBtn" class="icon-btn" title="측정 일시정지/재개" disabled>❚❚</button>
+    <button id="resetBtn" class="icon-btn" title="세션 초기화">↺</button>
+  </div>
+</header>
+<div id="banner" class="banner hidden"><span id="bannerTxt"></span><button id="bannerX">✕</button></div>
+
+<main>
+<!-- ================= 실시간 분석 ================= -->
+<section class="tab on" id="tab-monitor">
+  <div class="mon">
+    <div class="panel anat">
+      <div class="ph"><span class="pico">◉</span>발성 기관 해부도 <span class="tag est">모델 추정</span>
+        <div class="seg"><button id="btnLabels" class="on">라벨</button></div>
+      </div>
+      <div class="anat-body">
+        <div id="anatHost" class="anat-host"></div>
+        <div class="path-steps" id="pathSteps">
+          <div class="pst-h">소리의 길</div>
+          <div class="pst" data-step="0"><i></i><div><b>성대 아래 공간</b><span>호흡 · 숨 흐름</span></div></div>
+          <div class="pst" data-step="1"><i></i><div><b>성대</b><span id="pst1">대기</span></div></div>
+          <div class="pst" data-step="2"><i></i><div><b>공명 공간</b><span>인두 · 구강</span></div></div>
+          <div class="pst" data-step="3"><i></i><div><b>입술</b><span id="pst3">모음 -</span></div></div>
+        </div>
+        <div class="vowel-badge"><span>모음 추정</span><b id="vowelBadge">-</b></div>
+        <div class="res-legend"><span class="rl low"></span>저음역 에너지 <span class="rl oral"></span>구강 공명 <span class="rl mask"></span>링(2.4–3.8k) <em>· 소리 위치 측정 아님</em></div>
+        <div class="anat-note">실시간 추정 시각화 · 실제 내부 영상 아님</div>
+        <div class="fold-inset">
+          <div class="fi-h">성대 <small>(위에서 본 개념도)</small></div>
+          <div id="foldHost" class="fold-host"></div>
+          <div class="fi-foot" id="foldTxt">성대 접촉 추정: -</div>
+          <div class="fi-sub">근거: H1–H2 · 배음 기울기 · 실제 접촉 측정 아님</div>
+        </div>
+        <div class="part-info hidden" id="partInfo"></div>
+      </div>
+    </div>
+
+    <div class="side">
+      <div class="panel metrics">
+        <div class="ph"><span class="pico">▮</span>발성 분석 <span class="tag" id="metricsTag">대기</span></div>
+        <div class="mrows">
+          <div class="mrow" data-k="drive" title="배음(고주파) 에너지. 크게 부르거나 성대를 단단히 닫으면 올라감. 성대 접촉률과 같지 않음."><span class="mn">배음 / Drive</span><span class="mt est">추정</span><div class="bar"><div style="background:#3aa0ff"></div></div><span class="mv">--</span></div>
+          <div class="mrow" data-k="ring" title="2.4–3.8kHz 대역의 상대 에너지(링). 마이크·모음·음역의 영향을 받음."><span class="mn">Ring <small>2.4–3.8k</small></span><span class="mt est">추정</span><div class="bar"><div style="background:#4cd97b"></div></div><span class="mv">--</span></div>
+          <div class="mrow" data-k="air" title="숨소리 성분(HNR·고역 잡음 평탄도). 주변 소음의 영향을 받음."><span class="mn">Air <small>숨소리</small></span><span class="mt est">추정</span><div class="bar"><div style="background:#ffb547"></div></div><span class="mv">--</span></div>
+          <div class="mrow" data-k="grit" title="거친 소리(서브하모닉·불규칙성). 원인을 진단하지 않음."><span class="mn">Grit <small>거친 소리</small></span><span class="mt est">추정</span><div class="bar"><div style="background:#b48cff"></div></div><span class="mv">--</span></div>
+        </div>
+        <div class="mdiv"></div>
+        <div class="mrows">
+          <div class="mrow fm" data-k="F1" title="첫째 포먼트 — 입·턱의 열림과 관련. 고음에서는 오차가 커짐."><span class="mn">F1 <small>저음 공명</small></span><span class="mt live">실측</span><div class="bar"><div style="background:#3aa0ff"></div></div><span class="mv">--</span></div>
+          <div class="mrow fm" data-k="F2" title="둘째 포먼트 — 혀의 앞뒤 위치와 관련."><span class="mn">F2 <small>중고음 공명</small></span><span class="mt live">실측</span><div class="bar"><div style="background:#2fd6c8"></div></div><span class="mv">--</span></div>
+        </div>
+        <div class="mgrid">
+          <div title="첫째·둘째 배음 진폭 차이. 성대 접촉의 간접 단서일 뿐 직접 측정 아님."><span>H1–H2</span><b id="vH1H2">--</b></div>
+          <div title="켑스트럼 피크 두드러짐(자체 계산). 높을수록 주기적이고 맑은 소리."><span>CPP</span><b id="vCPP">--</b></div>
+          <div title="배음 대 잡음 비(자기상관 기반 추정)."><span>HNR</span><b id="vHNR">--</b></div>
+          <div title="포먼트 추정 신뢰도"><span>포먼트</span><b id="vFQ">--</b></div>
+        </div>
+      </div>
+      <div class="panel spec">
+        <div class="ph"><span class="pico">∿</span>스펙트럼 <small>주파수 분석</small> <span class="tag live">실시간</span></div>
+        <canvas id="cvSpec" class="cv"></canvas>
+      </div>
+    </div>
+
+    <div class="bottom">
+      <div class="panel timeline">
+        <div class="ph"><span class="pico">∿</span>실시간 파형 · 음정 · 스펙트로그램 <span class="tag live">실시간</span>
+          <label class="chk"><input type="checkbox" id="normWave"> 파형 정규화</label>
+        </div>
+        <div class="lanes">
+          <div class="lane wave"><canvas id="cvWave" class="cv"></canvas><span class="lname">파형</span></div>
+          <div class="lane pitch"><canvas id="cvPitch" class="cv"></canvas><span class="lname">음정 · 성구 색</span></div>
+          <div class="lane sgram"><canvas id="cvSgram" class="cv"></canvas><span class="lname">스펙트로그램 · <em style="color:#ffe680">노랑=기본음</em></span></div>
+          <div class="taxis"><span>-6s</span><span>-5s</span><span>-4s</span><span>-3s</span><span>-2s</span><span>-1s</span><span>지금</span></div>
+        </div>
+      </div>
+      <div class="panel reg">
+        <div class="ph"><span class="pico">▮</span>성구 추정 <span class="tag" id="regTag">개인 보정 전</span></div>
+        <div class="regrows" id="regRows"></div>
+        <div class="conf" id="regConf">발성하면 추정이 시작됩니다</div>
+        <div class="note">※ 성구는 음향으로 추정하며, 정확도를 높이려면 [개인 보정]이 필요합니다.</div>
+      </div>
+      <div class="panel breath">
+        <div class="ph"><span class="pico">◌</span>호흡 안정도 <span class="tag est">간접 추정</span></div>
+        <div class="brows">
+          <div class="brow"><span>시작음 유형</span><b class="pill" id="bOnset">-</b></div>
+          <div class="brow"><span>음량 안정도 (추정)</span><div class="bar sm"><div id="bStabBar"></div></div><b id="bStab">--</b></div>
+          <div class="brow"><span>지속 시간</span><b id="bSus">0.0 초</b></div>
+          <div class="brow"><span>최장 지속 (세션)</span><b id="bBest">0.0 초</b></div>
+          <div class="brow"><span>음정 흔들림</span><b id="bWob">--</b></div>
+        </div>
+        <div class="note">ⓘ 마이크로는 호흡 압력(성문하압)을 직접 잴 수 없습니다. 음량 변동·지속 시간·시작음으로 간접 추정합니다.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 트레이닝 ================= -->
+<section class="tab" id="tab-train">
+  <div class="train">
+    <div class="panel tcol1">
+      <div class="ph"><span class="pico">◎</span>추구하는 소리 선택</div>
+      <div class="targets" id="targets"></div>
+      <div class="tdesc" id="tDesc"></div>
+      <div class="ph sub">목표 음 <small>(선택)</small></div>
+      <div class="tnote"><select id="tNote"></select><button id="tNoteCur" class="btn">현재 음으로</button></div>
+      <div class="ph sub">추천 연습</div>
+      <ol class="drills" id="drills"></ol>
+      <div class="caution" id="tCaution"></div>
+    </div>
+    <div class="tcol2">
+      <div class="panel tmatch">
+        <div class="ph"><span class="pico">◔</span>목표 일치도 <span class="tag est">추정</span><span class="tag" id="tCalTag">기본 규칙</span></div>
+        <div class="tm-body">
+          <canvas id="cvMatch" class="cv"></canvas>
+          <div class="tm-side">
+            <div class="tm-now"><span>현재 추정</span><b id="tNow">-</b></div>
+            <div class="tm-arrow">→</div>
+            <div class="tm-now"><span>목표</span><b id="tGoal">-</b></div>
+            <div class="tm-stats">
+              <div><span>목표 범위 유지</span><b id="tIn">0.0초</b></div>
+              <div><span>연속 유지</span><b id="tRun">0.0초</b></div>
+              <div><span>발성 중 비율</span><b id="tPct">-</b></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="panel ttips">
+        <div class="ph"><span class="pico">✦</span>발성 도움말 <span class="tag est">음향 추정 기반 안내</span></div>
+        <div id="tips" class="tips"></div>
+        <div class="note">도움말은 일반적인 발성 교육 내용을 바탕으로 한 참고 안내입니다. 선생님의 지도가 우선이며, 목이 아프면 바로 쉬세요.</div>
+      </div>
+    </div>
+    <div class="tcol3">
+      <div class="panel tcmp">
+        <div class="ph"><span class="pico">⇄</span>현재 vs 목표 <span class="tag" id="cmpTag">기본 목표 범위</span></div>
+        <div id="cmpRows" class="cmprows"></div>
+      </div>
+      <div class="panel tpitch">
+        <div class="ph"><span class="pico">♪</span>음정 추이 <small>점 색 = 추정 성구</small></div>
+        <canvas id="cvTPitch" class="cv"></canvas>
+        <div class="tuner" id="tuner"><div class="tu-scale"><span>-50</span><span>0</span><span>+50 cent</span></div><div class="tu-track"><div class="tu-mid"></div><div class="tu-mark" id="tuMark"></div></div><div class="tu-txt" id="tuTxt">목표 음을 고르면 음정 정확도가 표시됩니다</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 개인 보정 ================= -->
+<section class="tab" id="tab-calib">
+  <div class="calib">
+    <div class="panel">
+      <div class="ph"><span class="pico">◎</span>개인 보정 — 내 목소리로 성구 기준 만들기 <span class="tag cal">개인 보정</span></div>
+      <ol class="steps">
+        <li>아래에서 녹음할 <b>성구</b>를 고릅니다. (예: 레슨에서 선생님이 "이게 믹스야"라고 한 소리)</li>
+        <li>편한 모음(아·어·우)으로 <b>길게 한 음</b> 또는 짧은 스케일을 준비합니다.</li>
+        <li><b>● 5초 녹음</b>을 누르면 3초 카운트다운 후 5초간 분석값을 모읍니다.</li>
+        <li>성구마다 <b>음 높이·모음을 바꿔 3회 이상</b> 녹음하면 정확도가 올라갑니다. 2개 이상 성구를 보정하면 개인 보정 추정으로 전환됩니다.</li>
+      </ol>
+      <div class="cal-regs" id="calRegs"></div>
+      <div class="cal-form">
+        <input type="text" id="calMemo" placeholder="메모 (예: 레슨 12/26, A4 '아', 선생님 OK)" maxlength="80">
+        <label class="chk"><input type="checkbox" id="calTeacher"> 선생님 확인</label>
+      </div>
+      <div class="cal-rec">
+        <button id="calRec" class="btn big">● 5초 녹음</button>
+        <div class="cal-prog"><div id="calBar"></div></div>
+        <div id="calMsg" class="cal-msg">마이크를 연결한 뒤 녹음할 수 있어요.</div>
+      </div>
+      <div class="cal-live"><span>지금 음정 <b id="calNote">-</b></span><span>유효 프레임 <b id="calFrames">0</b></span><span>입력 <b id="calDb">-</b></span></div>
+    </div>
+    <div class="panel">
+      <div class="ph"><span class="pico">▤</span>보정 데이터 <span class="tag cal" id="calCount">0 / 4 성구</span></div>
+      <div id="calTable" class="cal-table"></div>
+      <div class="cal-actions">
+        <button id="calExport" class="btn">내보내기 (JSON)</button>
+        <label class="btn">가져오기<input type="file" id="calImport" accept=".json,application/json" hidden></label>
+        <button id="calClear" class="btn danger">전체 삭제</button>
+      </div>
+      <p class="note">원본 오디오는 저장하지 않습니다. 분석 특징값(음정·H1–H2·Drive·Air·Ring)만 이 브라우저(localStorage)에 저장되며 외부로 전송되지 않습니다. 녹음 소리는 이번 세션 동안만 다시 들을 수 있습니다.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 트리비아 ================= -->
+<section class="tab" id="tab-trivia">
+  <div class="trivia">
+    <div class="tv-top">
+      <div class="panel tv-today" id="tvToday"></div>
+      <div class="panel tv-tools">
+        <input id="tvSearch" type="search" placeholder="검색 (예: 믹스, 호흡, 비브라토)">
+        <div class="chips" id="tvChips"></div>
+      </div>
+    </div>
+    <div class="panel tv-compare">
+      <div class="ph"><span class="pico">⇄</span>한눈에 보는 성구 비교 <small>— 일반적인 경향이며 사람·학파마다 다를 수 있음</small></div>
+      <div class="tv-table-wrap"><table class="tv-table" id="tvTable"></table></div>
+    </div>
+    <div class="tv-grid" id="tvGrid"></div>
+  </div>
+</section>
+
+<!-- ================= 설정·도움말 ================= -->
+<section class="tab" id="tab-settings">
+  <div class="settings">
+    <div class="panel">
+      <div class="ph"><span class="pico">🎙</span>마이크 · 입력</div>
+      <div class="frow"><label>입력 장치</label><select id="sDevice"><option value="">기본 마이크</option></select></div>
+      <div class="frow"><label>입력 게인 <b id="sGainV">1.0×</b></label><input type="range" id="sGain" min="0.5" max="4" step="0.1"></div>
+      <div class="frow"><label>소음 게이트 <b id="sGateV">-55 dBFS</b></label><input type="range" id="sGate" min="-75" max="-30" step="1"></div>
+      <div class="frow"><button id="sNoise" class="btn">주변 소음 측정 (2초 조용히)</button><span id="sNoiseMsg" class="muted"></span></div>
+      <div class="frow"><label>스펙트로그램 범위</label><select id="sFmax"><option value="5000">0 – 5 kHz</option><option value="8000">0 – 8 kHz</option></select></div>
+      <p class="note">권장: 같은 마이크 · 입과 20~30cm 거리 유지 · 조용한 방 · 반주는 이어폰으로. 입력이 빨갛게 표시되면(클리핑) 게인을 낮추세요.</p>
+    </div>
+    <div class="panel">
+      <div class="ph"><span class="pico">♪</span>내 목소리 기준</div>
+      <div class="frow"><label>음역 기준</label>
+        <div class="radio" id="sVoice">
+          <label><input type="radio" name="voice" value="male"> 남성</label>
+          <label><input type="radio" name="voice" value="female"> 여성</label>
+          <label><input type="radio" name="voice" value="custom"> 직접 설정</label>
+        </div>
+      </div>
+      <div class="frow"><label>전환 구간 시작음 (p1)</label><select id="sP1"></select></div>
+      <div class="frow"><label>두성 영역 시작음 (p2)</label><select id="sP2"></select></div>
+      <p class="note">전환 구간(파사지오)은 사람마다 다릅니다. 레슨에서 "소리가 뒤집히기 시작하는 음"을 p1, "두성으로 편해지는 음"을 p2로 맞추면 음정 그래프의 띠와 성구 추정이 더 정확해집니다.</p>
+      <div class="ph sub">화면</div>
+      <div class="frow"><label class="chk"><input type="checkbox" id="sLabels"> 해부도 라벨 표시</label></div>
+      <div class="frow"><button id="sWelcome" class="btn">처음 안내 다시 보기</button><button id="sResetAll" class="btn danger">설정 초기화</button></div>
+      <div class="ph sub">앱으로 설치 (휴대폰 · PC)</div>
+      <div class="frow"><button id="sInstall" class="btn primary install-btn">📲 홈 화면에 설치</button><span id="sInstallMsg" class="muted"></span></div>
+      <p class="note">설치하면 앱처럼 아이콘으로 바로 열리고, 인터넷이 없어도 동작합니다. 아이폰은 Safari에서 <b>공유 ▸ 홈 화면에 추가</b>를 누르세요. 휴대폰 마이크는 <b>https 주소(깃허브 페이지)</b>에서만 켜집니다.</p>
+    </div>
+    <div class="panel wide">
+      <div class="ph"><span class="pico">ⓘ</span>지표 설명 · 신뢰도 <small>— 무엇을 직접 재고, 무엇을 추정하는가</small></div>
+      <div class="tv-table-wrap"><table class="def-table" id="defTable"></table></div>
+    </div>
+    <div class="panel wide">
+      <div class="ph"><span class="pico">🔒</span>데이터 · 개인정보 · 참고 자료</div>
+      <ul class="plain">
+        <li>모든 음성 분석은 <b>이 브라우저 안에서만</b> 처리됩니다. 서버로 전송하지 않으며, 원본 오디오는 저장하지 않습니다.</li>
+        <li>저장되는 것: 설정값, 개인 보정 특징값(localStorage). [개인 보정] 탭에서 내보내기·삭제할 수 있습니다.</li>
+        <li>이 프로그램은 <b>의료·진단 도구가 아닙니다.</b> 통증이나 쉰 목소리가 계속되면 연습을 멈추고 전문가와 상담하세요.</li>
+        <li>참고한 오픈소스: <b>CHIMERA</b> (jamesondh/chimera-vocal-synth, MIT) · <b>CHIMERA Voice Coach</b> (bkrabach/chimera-voice-coach, MIT)의 공개 문서에서 Drive/Ring/Air/Grit 지표 개념과 2.4–3.8 kHz 링 대역을 참고했습니다. 코드와 그래픽은 새로 작성했으며, 용량이 큰 WebAssembly 엔진·3D 모델은 포함하지 않았습니다.</li>
+        <li>버전: 소리길 SORIGIL v1.1 (2026-12-26) · 외부 라이브러리 0개 · 설치 후 인터넷 연결 없이 동작 · <a href="https://racoroco.github.io/sorigil/" style="color:#7fe3ff">racoroco.github.io/sorigil</a></li>
+      </ul>
+    </div>
+  </div>
+</section>
+</main>
+
+<!-- 처음 안내 -->
+<div class="modal hidden" id="welcome">
+  <div class="mbox">
+    <div class="mh"><svg viewBox="0 0 32 24" class="logo"><g stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="3" y1="10" x2="3" y2="14"/><line x1="8" y1="6" x2="8" y2="18"/><line x1="13" y1="2" x2="13" y2="22"/><line x1="18" y1="7" x2="18" y2="17"/><line x1="23" y1="4" x2="23" y2="20"/><line x1="28" y1="9" x2="28" y2="15"/></g></svg> 소리길에 오신 걸 환영해요 <small>· 내 소리의 길을 보는 발성 모니터</small></div>
+    <ol class="steps">
+      <li><b>MIC 연결</b>을 누르고 브라우저의 마이크 권한을 <b>허용</b>하세요.</li>
+      <li>입과 마이크 거리 <b>20~30cm</b>, 조용한 방, 반주는 <b>이어폰</b>으로.</li>
+      <li><b>실시간 분석</b>: 음정·dB·파형·스펙트럼과 해부도가 내 소리에 맞춰 움직여요.</li>
+      <li><b>트레이닝</b>: 흉성·믹스·두성·가성 중 목표를 고르면, 지금 소리와 비교해 도움말을 보여줘요.</li>
+      <li><b>개인 보정</b>: 레슨에서 확인받은 소리를 녹음해 두면 성구 추정이 내 목소리에 맞춰져요.</li>
+    </ol>
+    <p class="note">표시되는 성구·성대 접촉·호흡 지표는 소리로부터의 <b>추정</b>입니다. 실측 항목에는 <span class="tag live">실측</span>, 추정 항목에는 <span class="tag est">추정</span>이 붙어 있어요.</p>
+    <div class="mact"><button class="btn install-btn hidden" id="wInstall">📲 앱으로 설치</button><button class="btn" id="wLater">나중에</button><button class="btn primary" id="wStart">MIC 연결하고 시작</button></div>
+  </div>
+</div>
+
+<pre id="selftest" class="hidden"></pre>
+
+<script src="js/dsp.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/register.js"></script>
+<script src="js/coach.js"></script>
+<script src="js/anatomy.js"></script>
+<script src="js/views.js"></script>
+<script src="js/trivia.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
